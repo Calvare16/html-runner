@@ -1,0 +1,70 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>HTMLRunner</title>
+  <style>
+    html, body { margin: 0; padding: 0; height: 100%; font-family: system-ui, -apple-system, sans-serif; background: #f6f8fa; }
+    .bar { display: flex; gap: 8px; padding: 8px 12px; background: #1f2328; color: #fff; align-items: center; }
+    .bar input { flex: 1; padding: 7px 10px; border-radius: 6px; border: 1px solid #3d444d; background: #2b3137; color: #fff; font-family: monospace; font-size: 13px; }
+    .bar button { padding: 7px 14px; border-radius: 6px; border: 0; background: #2b7de9; color: #fff; font-weight: 600; cursor: pointer; }
+    .bar button:hover { background: #1b65c9; }
+    iframe { width: 100%; height: calc(100% - 49px); border: 0; display: block; background: #fff; }
+    .empty { padding: 32px 20px; text-align: center; color: #57606a; }
+  </style>
+</head>
+<body>
+  <div class="bar">
+    <input id="b64Input" type="text" placeholder="Paste Base64 HTML here or append #<base64> to the URL..." />
+    <button id="loadBtn" type="button">Run</button>
+  </div>
+  <div id="emptyState" class="empty">Append <code>#&lt;base64-html&gt;</code> to the URL or paste Base64 above to render.</div>
+  <iframe id="preview" sandbox="allow-scripts allow-forms allow-modals allow-popups" style="display:none;"></iframe>
+
+  <script>
+    function decodeBase64Utf8(b64) {
+      const clean = b64.trim().replace(/\s+/g, '');
+      const binary = atob(clean);
+      const bytes = Uint8Array.from(binary, (ch) => ch.charCodeAt(0));
+      return new TextDecoder().decode(bytes);
+    }
+
+    const input = document.getElementById('b64Input');
+    const btn = document.getElementById('loadBtn');
+    const frame = document.getElementById('preview');
+    const empty = document.getElementById('emptyState');
+
+    function renderFromHash() {
+      const rawHash = window.location.hash.startsWith('#')
+        ? window.location.hash.slice(1)
+        : window.location.hash;
+
+      if (!rawHash) {
+        frame.style.display = 'none';
+        empty.style.display = 'block';
+        return;
+      }
+
+      try {
+        const html = decodeBase64Utf8(rawHash);
+        input.value = rawHash;
+        empty.style.display = 'none';
+        frame.style.display = 'block';
+        frame.srcdoc = html;
+      } catch (err) {
+        frame.style.display = 'none';
+        empty.style.display = 'block';
+        empty.textContent = 'Invalid Base64 in URL hash: ' + err.message;
+      }
+    }
+
+    btn.addEventListener('click', () => {
+      window.location.hash = input.value.trim();
+    });
+
+    window.addEventListener('hashchange', renderFromHash);
+    renderFromHash();
+  </script>
+</body>
+</html>
